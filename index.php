@@ -274,11 +274,15 @@ if ($res && $res->num_rows > 0) {
         <div class="search-container">
             <input type="text" id="endereco" placeholder="Digite seu endereço (Rua, Número, Cidade)...">
             <button class="btn btn-search" onclick="buscarEndereco()"><i class="fas fa-search"></i> Buscar</button>
-            <button class="btn btn-gps" onclick="usarGPS()" title="Usar minha localização"><i class="fas fa-location-arrow"></i> Meu Local</button>
+            <button class="btn btn-gps" onclick="usarGPS()" title="Usar minha localização"><i
+                    class="fas fa-location-arrow"></i> Meu Local</button>
 
-            <a href="pontos_coleta.php" class="btn btn-gps" style="flex-basis: 100%; font-size: 1.1rem; padding: 12px; background: #27ae60;"><i class="fas fa-recycle"></i> Ver Ecopontos e Reciclagem</a>
+            <a href="pontos_coleta.php" class="btn btn-gps"
+                style="flex-basis: 100%; font-size: 1.1rem; padding: 12px; background: #27ae60;"><i
+                    class="fas fa-recycle"></i> Ver Ecopontos e Reciclagem</a>
 
-            <a href="reportar_lixo.php" class="btn btn-reportar"><i class="fas fa-camera"></i> Encontrou Lixo Irregular? Denuncie Aqui!</a>
+            <a href="reportar_lixo.php" class="btn btn-reportar"><i class="fas fa-camera"></i> Encontrou Lixo Irregular?
+                Denuncie Aqui!</a>
         </div>
 
         <div id="map"></div>
@@ -307,6 +311,7 @@ if ($res && $res->num_rows > 0) {
     </div>
 
     <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
     <script>
         var map = L.map("map").setView([-23.96, -46.33], 13);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -331,8 +336,10 @@ if ($res && $res->num_rows > 0) {
         // Recebe os dados do PHP misturados (Lixos e Ecopontos)
         var pontosCidade = <?= json_encode($pontos_cidade) ?>;
 
+
+
         // Desenha todos os pontos na tela com base no TIPO
-        pontosCidade.forEach(function(ponto) {
+        pontosCidade.forEach(function (ponto) {
             var lat = parseFloat(ponto.latitude);
             var lng = parseFloat(ponto.longitude);
             var descricao = ponto.descricao ? ponto.descricao : 'Sem descrição';
@@ -344,11 +351,30 @@ if ($res && $res->num_rows > 0) {
                 }).addTo(map).bindPopup(popupText);
             } else {
                 var popupText = `<b style='color:#e74c3c'>🚨 Lixo Irregular Reportado</b><br>${descricao}<br><small>Aguardando limpeza</small>`;
-                L.marker([lat, lng], {
-                    icon: iconLixoPendente
+                L.circle([lat, lng], {
+                    color: '#e74c3c',
+                    fillColor: '#e74c3c',
+                    fillOpacity: 0.3,
+                    radius: 100 // metros (ajuste como quiser)
                 }).addTo(map).bindPopup(popupText);
             }
         });
+        var pontosHeat = [];
+
+        pontosCidade.forEach(function (ponto) {
+            if (ponto.tipo === 'lixo_irregular') {
+                pontosHeat.push([
+                    parseFloat(ponto.latitude),
+                    parseFloat(ponto.longitude),
+                    0.5 // intensidade
+                ]);
+            }
+        });
+
+        L.heatLayer(pontosHeat, {
+            radius: 25,
+            blur: 20
+        }).addTo(map);
         // ---------------------------------------
 
         var usuarioMarker = null;
@@ -367,7 +393,7 @@ if ($res && $res->num_rows > 0) {
             iconAnchor: [22, 22],
         });
 
-        document.body.addEventListener('click', function() {
+        document.body.addEventListener('click', function () {
             somAlerta.load();
         }, {
             once: true
@@ -406,10 +432,10 @@ if ($res && $res->num_rows > 0) {
         function usarGPS() {
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
-                    function(pos) {
+                    function (pos) {
                         definirLocalUsuario(pos.coords.latitude, pos.coords.longitude, "Sua localização atual");
                     },
-                    function(erro) {
+                    function (erro) {
                         alert("Não foi possível acessar seu GPS.");
                     }
                 );
@@ -426,6 +452,7 @@ if ($res && $res->num_rows > 0) {
             ultimaLatCaminhao = null;
             atualizar(); // Força a atualização da rota imediatamente
         }
+
 
         function desenharRota(lat1, lng1, lat2, lng2) {
             var url = `https://router.project-osrm.org/route/v1/driving/${lng1},${lat1};${lng2},${lat2}?overview=full&geometries=geojson`;
